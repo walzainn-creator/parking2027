@@ -343,7 +343,7 @@ const lateDays=v=>{const D=due(v);if(new Date()<=D)return 0;return Math.max(0,Ma
 const over=v=>v.arrivalTime?new Date()>due(v):lateDays(v)>0;
 const dueToday=v=>!over(v)&&ymd(due(v))===today();
 const left=v=>{if(dueToday(v)&&!v.arrivalTime)return'يستحق اليوم';if(over(v)){const n=lateDays(v);return n?'متأخر '+n+' يوم':'انتهى الوقت'}const ms=due(v)-new Date();return v.arrivalTime?Math.floor(ms/864e5)+' يوم و '+Math.floor(ms%864e5/36e5)+' ساعة متبقية':Math.ceil(ms/864e5)+' يوم متبقي'};
-const inOut=v=>v.zone==='out',OUT_N=40,sepAcc=v=>v.zone==='out'||isBB(v);let zt='main',ofl='all';const APP_VER='2026-12-25-lt1-six3';
+const inOut=v=>v.zone==='out',OUT_N=40,sepAcc=v=>v.zone==='out'||isBB(v);let zt='main',ofl='all';const APP_VER='2026-12-25-lt1-six4';
 const act=()=>V.filter(v=>!v.releasedAt),bySpot=z=>{const m={};act().forEach(v=>{if((z==='out')===(v.zone==='out'))m[v.spot]=v});return m},EXTRA=[{days:2,amount:1},{days:3,amount:1},{days:4,amount:1.5},{days:5,amount:2}],RT=()=>{const m=new Map(EXTRA.map(r=>[r.days,r]));S.rates.forEach(r=>m.set(r.days,r));return[...m.values()].sort((a,b)=>a.days-b.days)},rate=d=>(RT().find(r=>r.days==d)||{amount:0}).amount;
 const uid=()=>Math.random().toString(36).slice(2,10),r3=x=>Math.round(x*1000)/1000;
 const legacyAmt=v=>v.paidAmt!=null?(+v.paidAmt||0):(v.paid?(+v.price||0):0);
@@ -787,8 +787,8 @@ function sumText0(){const C=cnt(),A=act(),dd=daily(),inc=dd.find(x=>x.d===today(
 
 /* ===== الملخص الشهري PDF: صفحة واحدة لكل شهر (عرض فقط، لا يغيّر البيانات) ===== */
 function monthSix(mk){
- const inM=d=>(d||'').startsWith(mk),R={n:0,price:0,rem:0,paid:0,unp:0,part:0,free:0,cur:0,prev:0,adv:0};
- V.forEach(v=>{if(!inM(v.arrivalDate))return;const r=rem(v);R.n++;R.price+=+v.price||0;R.rem+=r;if(r>0){R.unp++;if(pa(v)>0)R.part++}else{R.paid++;if(!(+v.price>0))R.free++}});
+ const inM=d=>(d||'').startsWith(mk),R={n:0,price:0,rem:0,cur:0,prev:0,adv:0};
+ V.forEach(v=>{if(!inM(v.arrivalDate))return;R.n++;R.price+=+v.price||0;R.rem+=rem(v)});
  pays0().forEach(p=>{if(!inM(p.d))return;const a=(p.v.arrivalDate||'').slice(0,7);R[a===mk?'cur':a>mk?'adv':'prev']+=p.a});
  R.all=R.cur+R.prev+R.adv;for(const k in R)R[k]=r3(R[k]);return R
 }
@@ -811,13 +811,13 @@ function monthDoc(mk,to){
  <div class=intro>${to?`السيد/ <b>${esc(to)}</b> المحترم، `:''}هذا ملخص المواقف من يوم 1 إلى يوم ${last} ${m}:</div>
  <div class=six>
  ${it(1,'دخل الشهر المسجّل','أجرة كل سيارات الشهر، من دفع ومن لم يدفع',money(R.price)+O)}
- ${it(2,'عدد الذين دفعوا','دفعوا الأجرة كاملة'+(R.free?` (منهم ${R.free} بلا أجرة)`:''),R.paid)}
- ${it(3,'عدد الذين لم يدفعوا',`الباقي عليهم ${money(R.rem)} ر.ع`+(R.part?` (منهم ${R.part} دفعوا جزءاً)`:''),R.unp)}
+ ${it(2,'المبالغ المدفوعة','ما دُفع من أجرة سيارات هذا الشهر',money(r3(R.price-R.rem))+O)}
+ ${it(3,'المبالغ غير المدفوعة','الباقي من أجرة سيارات هذا الشهر',money(R.rem)+O)}
  ${it(4,'مبالغ دخلت من الشهر الماضي وما قبله','ديون سابقة دفعها أصحابها في هذا الشهر',money(R.prev)+O)}
  ${it(5,'مجموع المبالغ التي دخلت في الشهر',`من هذا الشهر ${money(R.cur)} + من السابق ${money(R.prev)}`+(R.adv?` + دفع مقدّم ${money(R.adv)}`:''),money(R.all)+O,1)}
- ${it(6,'عدد السيارات',`من يوم 1 إلى يوم ${last}`,R.n)}
+ ${it(6,'عدد السيارات التي دخلت',`من يوم 1 إلى يوم ${last}`,R.n)}
  </div>
- <div class=note>الأعداد حسب المسجّل حتى تاريخ إصدار هذا الملخص.</div>
+ <div class=note>المبالغ حسب المسجّل حتى تاريخ إصدار هذا الملخص.</div>
  <div class=endblk><div class=sigs><div><div>إعداد</div><div class=ln>التوقيع</div></div><div><div>الإدارة</div><div class=ln>التوقيع</div></div></div>
  <div class=pf><span>مواقف المحروقي</span><span>صدر بتاريخ ${ymd(dt)}</span><span>تصميم Wail Elzain</span></div></div>`
 }
