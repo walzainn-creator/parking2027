@@ -1000,7 +1000,7 @@ document.addEventListener('change',e=>{if(e.target.id==='w_out'&&W){wsave();W.zo
 .whc{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:88px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);overscroll-behavior:contain;touch-action:pan-y}
 .whc::-webkit-scrollbar{display:none}
 .whc.d{flex:3.2}.whc.d .whi{font-size:16px}.whc.d .whi.on{font-size:18px}
-.whi{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:18px;color:var(--mu,#6b7686);cursor:pointer;white-space:nowrap;transition:color .12s,font-size .12s}
+.whi{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;scroll-snap-stop:always;font-size:18px;color:var(--mu,#6b7686);cursor:pointer;white-space:nowrap;transition:color .12s,font-size .12s}
 .whi.on{color:var(--tx,#1a2230);font-weight:800;font-size:21px}
 #whok{width:100%;border:0;border-radius:999px;padding:15px;font-size:17px;font-weight:800;background:var(--pr,#0b6bcb);color:#fff;font-family:inherit;cursor:pointer}
 #whclr{display:block;margin:10px auto 0;background:none;border:0;color:var(--mu,#6b7686);font-size:14px;font-family:inherit;cursor:pointer}
@@ -1033,7 +1033,7 @@ function open(el){
  document.body.appendChild(ov);
  const cols={};ov.querySelectorAll('.whc').forEach(c=>{cols[c.dataset.n]=c;const idx={d:di,h:h12-1,m:mi,a:pm}[c.dataset.n];c.scrollTop=idx*44;
   let tm;c.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{upd()},60);mark(c)});
-  c.addEventListener('click',e=>{const i=e.target.closest('.whi');if(i)c.scrollTo({top:i.dataset.i*44,behavior:'smooth'})})});
+  c.addEventListener('wheel',e=>{e.preventDefault();const now=Date.now();if(now-(c._w||0)<120)return;c._w=now;c.scrollBy({top:(e.deltaY>0?44:-44),behavior:'smooth'})},{passive:false});c.addEventListener('click',e=>{const i=e.target.closest('.whi');if(i)c.scrollTo({top:i.dataset.i*44,behavior:'smooth'})})});
  const idx=c=>Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollTop/44)));
  function mark(c){const k=idx(c);[...c.children].forEach((x,i)=>x.classList.toggle('on',i===k))}
  let clr=false;
@@ -1124,7 +1124,7 @@ document.addEventListener('keydown',e=>{const t=e.target,k=e.key;
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ovOn()&&!W){close();$('#sh').classList.remove('dkw');CG=null;LST=[];if(DESK())setTimeout(()=>$('#dk_q').focus(),50)}});
 /* معالج التسجيل السريع: تخطّي خطوة بيانات العميل إذا كان الاسم معروفاً، وتركيز الحقل المناسب */
-const _wn=wnext;wnext=function(){if(DESK()&&W&&W.step===1){const pp=W.plate;wsave();if(!W.date)return toast('أدخل تاريخ الحضور');if(payFut(W.date))return toast(ARR_MSG);W.pa=undefined;if(W.name){W.step=3;return wstep()}}return _wn()};
+const _wn=wnext;wnext=function(){if(DESK()&&W&&W.step===1){const pp=W.plate;wsave();if(!W.date)return toast('أدخل تاريخ الحضور');W.pa=undefined;if(W.name){W.step=3;return wstep()}}return _wn()};
 const _ws=wstep;wstep=function(){_ws();if(!DESK()||!W)return;const s=W.step;
  if(s===0){setTimeout(()=>{const p=$('#w_plate');p&&(p.focus(),p.select())},40)}
  else if(s===1){setTimeout(()=>{const d=$('#w_days');d&&(d.focus(),d.select())},40);const h=document.createElement('div');h.className='mu';h.style.margin='4px 0';h.innerHTML='اكتب عدد الأيام ثم <kbd>Enter</kbd> للمتابعة للدفع';$('#sh h3').after(h)}
