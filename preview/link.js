@@ -55,7 +55,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a^=l
  if(a==='lkno'&&x){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='اضغط مرة أخرى للتأكيد';return}await lkSet(x,{st:'no'});toast('لم يُسجل، وعاد الموقف شاغراً');lkPub();return render()}
  if(a==='lkback'&&x){await lkSet(x,{st:'wait'});lkPub();return render()}
  if(DKM())return;
- if(a==='lksql'){const q=await(await fetch('booking.sql',{cache:'no-store'})).text();try{await navigator.clipboard.writeText(q);toast('نُسخ الكود، الصقه في Supabase ثم Run');LKOLD=0}catch{sheet(`<h3>كود التفعيل</h3><textarea readonly dir=ltr rows=12>${esc(q)}</textarea><button class=b2 data-a=close>إغلاق</button>`)}return}
+ if(a==='lksql'){const q=await(await fetch('booking.sql?t='+Date.now(),{cache:'no-store'})).text();try{await navigator.clipboard.writeText(q);toast('نُسخ الكود، الصقه في Supabase ثم Run');LKOLD=0}catch{sheet(`<h3>كود التفعيل</h3><textarea readonly dir=ltr rows=12>${esc(q)}</textarea><button class=b2 data-a=close>إغلاق</button>`)}return}
  if(a==='lkon')return lkCfg({on:!lkC().on});if(a==='lkqrx')return lkCfg({qr:''});
  if(a==='lksp'){const n=+b.dataset.i,s=lkC().spots;return lkCfg({spots:s.includes(n)?s.filter(i=>i!==n):[...s,n].sort((p,q)=>p-q)})}
  if(a==='lksave'){const f=parseFloat(String($('#lk_fee').value).replace(/[,٫]/,'.')),h=parseInt($('#lk_hold').value,10),l=$('#lk_link').value.trim(),c=$('#lk_cur').value.trim();if(!(f>=0&&f<100)||!(h>=0&&h<=1440))return toast('تأكد من الرسوم والمهلة');if(l&&!/^https:\/\/\S+$/i.test(l))return toast('رابط الدفع يبدأ بـ https://');await lkCfg({fee:r3(f),hold:h,link:l,cur:c||'ر.ع'});return toast('تم الحفظ')}
