@@ -1,8 +1,8 @@
 /* ===== طلبات رابط «احجز موقفك بنفسك» — Design Wail Elzain =====
    لا يُسجل أي موقف قبل أن يضغط الموظف «دفع». السيارة تُسجل بنفس آلية التطبيق، والرسوم منفصلة عن الدخل. */
-const LK_DEF={on:false,fee:.005,hold:60,cur:'ر.ع',qr:'',link:'',spots:(()=>{const a=[],f=(x,y)=>{for(let i=x;i<=y;i++)a.push(i)};f(11,33);f(36,67);f(74,82);f(84,91);f(100,111);return a})()};
+const LK_DEF={on:false,fee:.05,hold:60,cur:'ر.ع',qr:'',link:'',spots:(()=>{const a=[],f=(x,y)=>{for(let i=x;i<=y;i++)a.push(i)};f(11,33);f(36,67);f(74,82);f(84,91);f(100,111);return a})()};
 let LK=[],LKE='',lkBusy=0,lkSeen=null;
-const LKQ='p27_book',lkC=()=>({...LK_DEF,...(S.lk||{})}),lkW=()=>LK.filter(x=>x.st==='wait'),lkTot=x=>r3(+x.amt+(+x.fee||0)),lkDemo=()=>!sbc();
+const LKQ='p27_book',lkC=()=>{const c={...LK_DEF,...(S.lk||{})};if(!c.fv){c.fee=.05;c.fv=1}return c},lkW=()=>LK.filter(x=>x.st==='wait'),lkTot=x=>r3(+x.amt+(+x.fee||0)),lkDemo=()=>!sbc();
 const lkAdd=(d,n)=>{const q=new Date(d+'T00:00');q.setDate(q.getDate()+n);return ymd(q)};
 const lkLoc=()=>{try{return JSON.parse(localStorage.getItem(LKQ))||[]}catch{return[]}};
 const lkUrl=()=>new URL('book/',location.href.split('#')[0].split('?')[0]).href;
