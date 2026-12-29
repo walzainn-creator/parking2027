@@ -82,7 +82,7 @@ function render(){
 function tm(t){var h=+t.slice(0,2),m=t.slice(3,5),k=(h%12||12)+':'+m;return[k+(h<12?' ص':' م'),k+(h<12?' AM':' PM')]}
 function T2(t){var a=tm(t);return bk(a[0],a[1])}
 function dl2(d){var r=rel(d);return d===today()||d===add(today(),1)?[r[1],r[2]]:[dow(d)[0]+' '+fd(d).slice(0,5),dow(d)[1]+' '+fd(d).slice(0,5)]}
-function card(x){if(x.id)return cardT(x);var k=wt(x),z=x.zone==='out'?'out-P ':(x.bb===true||x.bb==='true')?'BP ':'',nt=(x.text||'').trim();
+function card(x){if(x.id)return cardT(x);var ds=dow(x.d),r=rel(x.d);var k=wt(x),z=x.zone==='out'?'out-P ':(x.bb===true||x.bb==='true')?'BP ':'',nt=(x.text||'').trim();
   var generic=/^(غسل|غسيل)( السيارة)?$/.test(nt)||nt===(k&&TY[k][0]);
   return'<div class="c'+(x.done?' done':'')+'">'+(x.q?'<div class="sp q"><small>'+bk('الدور','সিরিয়াল')+'</small><b>'+esc(x.q)+'</b></div>':'<div class=sp><small>'+bk('الموقف','স্পট')+'</small><b>'+esc(z+x.spot)+'</b></div>')+'<div><div class=pl>'+esc(x.plate)+'</div>'
   +(x.q&&x.spot?'<div class=psp>🅿️ '+both('الموقف '+esc(z+x.spot),'স্পট '+esc(z+x.spot))+'</div>':'')
