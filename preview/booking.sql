@@ -16,6 +16,8 @@ alter table public.pk_book add column if not exists cn int;
 alter table public.pk_book add column if not exists cst text not null default '' check (cst in ('','wait','ok','no'));
 alter table public.pk_book add column if not exists cat timestamptz;
 alter table public.pk_book add column if not exists mv int not null default 0;
+-- later: حجز موقف قبل الوصول، بلا إيصال، والدفع عند الوصول
+alter table public.pk_book add column if not exists later boolean not null default false;
 create index if not exists pk_book_at on public.pk_book (at);
 alter table public.pk_book enable row level security;
 revoke all on public.pk_book from public, anon, authenticated;
@@ -36,7 +38,7 @@ begin
   if l is null or coalesce(l->>'on','') <> 'true' then return jsonb_build_object('off', true); end if;
   hold := greatest(0, least(1440, coalesce((l->>'hold')::int, 60)));
   return jsonb_build_object(
-    'mv', true, 'adv', true, 'turn', true, 'today', (now() at time zone 'Asia/Muscat')::date,
+    'mv', true, 'adv', true, 'turn', true, 'later', true, 'today', (now() at time zone 'Asia/Muscat')::date,
     'fee', coalesce((l->>'fee')::numeric, 0), 'cur', coalesce(l->>'cur',''), 'qr', coalesce(l->>'qr',''), 'link', coalesce(l->>'link',''),
     'rates', (select jsonb_agg(jsonb_build_array(q.days, q.amount) order by q.days) from (
         select distinct on (r.days) r.days, r.amount from (
@@ -66,7 +68,7 @@ end $$;
 -- إرسال طلب: السعر يُحسب هنا وليس في هاتف الزبون، ولا يُحجز الموقف حتى يؤكد الموظف الدفع.
 create or replace function public.pk_link_book(p jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare c jsonb; sa timestamp; td date; a date; z date; nn int; dd int; pr numeric; pl0 text; ph0 text; w date; r public.pk_book;
+declare c jsonb; sa timestamp; td date; a date; z date; nn int; dd int; pr numeric; pl0 text; ph0 text; w date; r public.pk_book; lt boolean;
 begin
   if p is null or octet_length(p::text) > 520000 then return jsonb_build_object('err','bad'); end if;
   perform pg_advisory_xact_lock(727001);
@@ -77,25 +79,29 @@ begin
   begin a := (p->>'d')::date; w := nullif(p->>'wday','')::date; exception when others then return jsonb_build_object('err','bad'); end;
   nn := (p->>'n')::int; dd := (p->>'days')::int; z := a + dd;
   if a < td or a > td + 60 then return jsonb_build_object('err','date'); end if;
-  -- رقم 0 = حجز مسبق بلا خانة، لمن يصل بعد أكثر من 24 ساعة. ومن يختار خانة يبدأ حسابه خلال 24 ساعة على الأكثر.
+  lt := nn = 0 and coalesce(p->>'later','') = 'true';
+  -- رقم 0 = بلا خانة. later: يسجل موعد وصوله ويدفع لاحقاً. وبدونها لمن يصل بعد أكثر من 24 ساعة. ومن يختار خانة يبدأ حسابه خلال 24 ساعة على الأكثر.
   if coalesce(p->>'t','') ~ '^([01]\d|2[0-3]):[0-5]\d$' then sa := a + (p->>'t')::time; else sa := a; end if;
-  if nn = 0 and sa < (now() at time zone 'Asia/Muscat') + interval '23 hours' then return jsonb_build_object('err','date'); end if;
+  if lt and (coalesce(p->>'t','') = '' or sa < (now() at time zone 'Asia/Muscat') - interval '15 minutes') then return jsonb_build_object('err','date'); end if;
+  if nn = 0 and not lt and sa < (now() at time zone 'Asia/Muscat') + interval '23 hours' then return jsonb_build_object('err','date'); end if;
   if nn > 0 and sa > (now() at time zone 'Asia/Muscat') + interval '24 hours 15 minutes' then return jsonb_build_object('err','date'); end if;
   if w is not null and (w < a or w > z) then return jsonb_build_object('err','date'); end if;
   if coalesce(p->>'t','') !~ '^(\d\d:\d\d)?$' then return jsonb_build_object('err','bad'); end if;
   pl0 := regexp_replace(coalesce(p->>'pl',''), '\s', '', 'g'); ph0 := regexp_replace(coalesce(p->>'ph',''), '\D', '', 'g');
   if pl0 !~ '^[[:alnum:]]{2,9}$' or pl0 !~ '\d\d' then return jsonb_build_object('err','plate'); end if;
   if ph0 !~ '^\d{8,15}$' then return jsonb_build_object('err','phone'); end if;
-  if coalesce(p->>'img','') !~ '^data:(image/(jpeg|png|webp)|application/pdf);base64,[A-Za-z0-9+/]+=*$' then return jsonb_build_object('err','img'); end if;
+  if not lt and coalesce(p->>'img','') !~ '^data:(image/(jpeg|png|webp)|application/pdf);base64,[A-Za-z0-9+/]+=*$' then return jsonb_build_object('err','img'); end if;
   select (x->>1)::numeric into pr from jsonb_array_elements(c->'rates') x where (x->>0)::int = dd;
   if pr is null then return jsonb_build_object('err','bad'); end if;
   if exists (select 1 from public.pk_book b where b.st='wait' and b.pl = pl0 and b.at > now() - interval '2 days') then return jsonb_build_object('err','dup'); end if;
+  if lt and exists (select 1 from public.pk_book b where b.st='in' and b.later and b.pl = pl0 and b.d >= td
+       and not exists (select 1 from public.pk_store v where v.kind='v' and v.id = b.id::text)) then return jsonb_build_object('err','dup'); end if;
   if (select count(*) from public.pk_book b where b.st='wait' and b.ph = ph0 and b.at > now() - interval '1 day') >= 5
      or (select count(*) from public.pk_book b where b.at > now() - interval '1 hour') >= 40 then return jsonb_build_object('err','many'); end if;
   if nn > 0 and not exists (select 1 from jsonb_array_elements(c->'spots') s where (s->>'n')::int = nn
        and not exists (select 1 from jsonb_array_elements(s->'b') i where (i->>0)::date < z and a < (i->>1)::date)) then return jsonb_build_object('err','taken'); end if;
-  insert into public.pk_book (n,d,t,days,amt,fee,pl,ph,nm,nt,wday,img)
-  values (nn,a,coalesce(p->>'t',''),dd,pr,(c->>'fee')::numeric,pl0,ph0,left(coalesce(p->>'nm',''),50),left(coalesce(p->>'nt',''),300),w,p->>'img') returning * into r;
+  insert into public.pk_book (n,d,t,days,amt,fee,pl,ph,nm,nt,wday,img,later)
+  values (nn,a,coalesce(p->>'t',''),dd,pr,(c->>'fee')::numeric,pl0,ph0,left(coalesce(p->>'nm',''),50),left(coalesce(p->>'nt',''),300),w,case when lt then null else p->>'img' end,lt) returning * into r;
   update public.pk_book set img = null where st <> 'wait' and img is not null and at < now() - interval '60 days';
   return jsonb_build_object('id', r.id, 'n', r.n, 'amt', r.amt, 'fee', r.fee);
 end $$;
@@ -132,6 +138,7 @@ create or replace function public.pk_link_get(p_ids uuid[]) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'st', b.st, 'cn', b.cn, 'cst', b.cst,
       'n', case when b.st='in' and v.data->>'spot' ~ '^\d+$' then (v.data->>'spot')::int else b.n end,
+      'reg', v.id is not null, 'paid', coalesce(nullif(v.data->>'paidAmt','')::numeric,0) >= coalesce(nullif(v.data->>'price','')::numeric,0) and v.id is not null,
       'out', coalesce(v.data->>'releasedAt','') <> '')), '[]'::jsonb)
   from public.pk_book b left join public.pk_store v on v.kind='v' and v.id = b.id::text and not v.deleted
   where b.id = any(p_ids[1:20]);
